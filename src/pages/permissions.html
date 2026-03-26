@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>权限管理 - KRF-企业文件管理系统</title>
+    <link rel="stylesheet" href="../css/permissions.css">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-left">
+            <button class="btn-back" id="backBtn">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
+                返回
+            </button>
+            <h1 class="app-title">权限管理</h1>
+        </div>
+        <div class="header-right">
+            <span class="user-info" id="userInfo">加载中...</span>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <div class="main-container">
+        <!-- 左侧：用户列表 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h3>用户列表</h3>
+                <button class="btn-refresh" id="refreshUsers" title="刷新">
+                    <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                </button>
+            </div>
+            <div class="user-list" id="userList">
+                <div class="loading">加载中...</div>
+            </div>
+        </aside>
+
+        <!-- 中间：文件夹列表 -->
+        <section class="folder-section">
+            <div class="section-header">
+                <h3>文件夹列表</h3>
+                <button class="btn-refresh" id="refreshFolders" title="刷新">
+                    <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                </button>
+            </div>
+            <div class="folder-list" id="folderList">
+                <div class="loading">加载中...</div>
+            </div>
+        </section>
+
+        <!-- 右侧：权限详情 -->
+        <section class="permission-section">
+            <div class="section-header">
+                <h3>权限详情</h3>
+                <button class="btn-primary" id="addPermissionBtn" disabled>
+                    <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                    添加权限
+                </button>
+            </div>
+            <div class="permission-details" id="permissionDetails">
+                <div class="empty-state">
+                    <p>请选择用户和文件夹</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 添加权限对话框 -->
+    <div class="modal" id="addPermissionModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加权限</h3>
+                <button class="modal-close" id="closeAddPermissionModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>用户：</label>
+                    <p id="selectedUserName" class="selected-info">-</p>
+                </div>
+                <div class="form-group">
+                    <label>文件夹：</label>
+                    <p id="selectedFolderName" class="selected-info">-</p>
+                </div>
+                <div class="form-group">
+                    <label>权限设置：</label>
+                    <div class="permission-checkboxes">
+                        <label>
+                            <input type="checkbox" id="permCanRead" checked disabled>
+                            可查看（必选）
+                        </label>
+                        <label>
+                            <input type="checkbox" id="permCanWrite">
+                            可上传
+                        </label>
+                        <label>
+                            <input type="checkbox" id="permCanCreateFolder">
+                            可创建子文件夹
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelAddPermission">取消</button>
+                <button class="btn-primary" id="confirmAddPermission">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑权限对话框 -->
+    <div class="modal" id="editPermissionModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>编辑权限</h3>
+                <button class="modal-close" id="closeEditPermissionModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>权限设置：</label>
+                    <div class="permission-checkboxes">
+                        <label>
+                            <input type="checkbox" id="editPermCanRead" checked disabled>
+                            可查看（必选）
+                        </label>
+                        <label>
+                            <input type="checkbox" id="editPermCanWrite">
+                            可上传
+                        </label>
+                        <label>
+                            <input type="checkbox" id="editPermCanCreateFolder">
+                            可创建子文件夹
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelEditPermission">取消</button>
+                <button class="btn-primary" id="confirmEditPermission">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/permissions.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>操作日志 - KRF-企业文件管理系统</title>
+    <link rel="stylesheet" href="../css/logs.css">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-left">
+            <button class="btn-back" id="backBtn">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
+                返回
+            </button>
+            <h1 class="app-title">操作日志</h1>
+        </div>
+        <div class="header-right">
+            <span class="user-info" id="userInfo">加载中...</span>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <div class="main-container">
+        <!-- 筛选条件 -->
+        <div class="filter-section">
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label for="filterUser">用户：</label>
+                    <select id="filterUser">
+                        <option value="">全部用户</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filterAction">操作类型：</label>
+                    <select id="filterAction">
+                        <option value="">全部操作</option>
+                        <option value="upload">上传文件</option>
+                        <option value="download">下载文件</option>
+                        <option value="delete">删除文件</option>
+                        <option value="create_folder">创建文件夹</option>
+                        <option value="delete_folder">删除文件夹</option>
+                        <option value="assign_permission">分配权限</option>
+                        <option value="update_permission">修改权限</option>
+                        <option value="delete_permission">删除权限</option>
+                        <option value="create_user">创建用户</option>
+                        <option value="update_user">修改用户</option>
+                        <option value="reset_password">重置密码</option>
+                        <option value="delete_user">删除用户</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filterStartDate">开始日期：</label>
+                    <input type="date" id="filterStartDate">
+                </div>
+
+                <div class="filter-group">
+                    <label for="filterEndDate">结束日期：</label>
+                    <input type="date" id="filterEndDate">
+                </div>
+
+                <button class="btn-primary" id="searchBtn">
+                    <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+                    查询
+                </button>
+                <button class="btn-secondary" id="resetBtn">
+                    <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+                    重置
+                </button>
+                <button class="btn-secondary" id="refreshBtn">
+                    <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                    刷新
+                </button>
+            </div>
+        </div>
+
+        <!-- 日志列表 -->
+        <div class="logs-section">
+            <div class="logs-header">
+                <h3>操作记录</h3>
+                <div class="logs-info">
+                    <span id="logsCount">共 0 条记录</span>
+                </div>
+            </div>
+
+            <div class="logs-content" id="logsContent">
+                <div class="loading">加载中...</div>
+            </div>
+
+            <!-- 分页 -->
+            <div class="pagination" id="pagination" style="display: none;">
+                <button class="btn-page" id="prevPage" disabled>上一页</button>
+                <span class="page-info" id="pageInfo">第 1 页</span>
+                <button class="btn-page" id="nextPage">下一页</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/logs.js"></script>
+</body>
+</html>

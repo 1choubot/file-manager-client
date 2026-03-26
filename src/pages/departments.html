@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>部门管理 - KRF-企业文件管理系统</title>
+    <link rel="stylesheet" href="../css/departments.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <button class="btn-back" id="backBtn">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
+                返回
+            </button>
+            <h1 class="app-title">部门管理</h1>
+        </div>
+        <div class="header-right">
+            <span class="user-info" id="userInfo">加载中...</span>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="toolbar">
+            <button class="btn-primary" id="addDepartmentBtn">
+                <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                新增部门
+            </button>
+            <button class="btn-secondary" id="refreshBtn">
+                <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                刷新
+            </button>
+        </div>
+
+        <div class="department-list-container">
+            <table class="department-table">
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>部门名称</th>
+                        <th>部门编码</th>
+                        <th>模板状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="departmentTableBody">
+                    <tr>
+                        <td colspan="6" class="loading">加载中...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="modal" id="addDepartmentModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>新增部门</h3>
+                <button class="modal-close" id="closeAddDepartmentModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>部门名称：</label>
+                    <input type="text" id="newDepartmentName" placeholder="请输入部门名称">
+                </div>
+                <div class="form-group">
+                    <label>部门编码：</label>
+                    <input type="text" id="newDepartmentCode" placeholder="例如 RD、QA、HR">
+                    <small class="field-hint">编码创建后不可修改，只能使用大写字母和数字，长度 2-20 位。</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelAddDepartment">取消</button>
+                <button class="btn-primary" id="confirmAddDepartment">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="editDepartmentModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>编辑部门</h3>
+                <button class="modal-close" id="closeEditDepartmentModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>部门编码：</label>
+                    <p id="editDepartmentCode" class="readonly-field">-</p>
+                </div>
+                <div class="form-group">
+                    <label>部门名称：</label>
+                    <input type="text" id="editDepartmentName" placeholder="请输入部门名称">
+                </div>
+                <div class="form-group">
+                    <label>模板状态：</label>
+                    <p id="editDepartmentTemplate" class="readonly-field">-</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelEditDepartment">取消</button>
+                <button class="btn-primary" id="confirmEditDepartment">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/common.js"></script>
+    <script src="../js/departments.js"></script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理 - KRF-企业文件管理系统</title>
+    <link rel="stylesheet" href="../css/users.css">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-left">
+            <button class="btn-back" id="backBtn">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
+                返回
+            </button>
+            <h1 class="app-title">用户管理</h1>
+        </div>
+        <div class="header-right">
+            <span class="user-info" id="userInfo">加载中...</span>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <div class="main-container">
+        <!-- 工具栏 -->
+        <div class="toolbar">
+            <button class="btn-primary" id="addUserBtn">
+                <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                添加用户
+            </button>
+            <button class="btn-secondary" id="refreshBtn">
+                <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                刷新
+            </button>
+        </div>
+
+        <!-- 用户列表 -->
+        <div class="user-list-container">
+            <table class="user-table" id="userTable">
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>用户名</th>
+                        <th>显示名</th>
+                        <th>角色</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody">
+                    <tr>
+                        <td colspan="6" class="loading">加载中...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 添加用户对话框 -->
+    <div class="modal" id="addUserModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加用户</h3>
+                <button class="modal-close" id="closeAddUserModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>用户名：</label>
+                    <input type="text" id="newUsername" placeholder="字母、数字、下划线，3-20个字符">
+                </div>
+                <div class="form-group">
+                    <label>显示名：</label>
+                    <input type="text" id="newDisplayName" placeholder="中文名或昵称">
+                </div>
+                <div class="form-group">
+                    <label>密码：</label>
+                    <input type="password" id="newPassword" placeholder="至少6个字符">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="newIsAdmin">
+                        设为管理员
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelAddUser">取消</button>
+                <button class="btn-primary" id="confirmAddUser">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑用户对话框 -->
+    <div class="modal" id="editUserModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>编辑用户</h3>
+                <button class="modal-close" id="closeEditUserModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>用户名：</label>
+                    <p id="editUsername" class="readonly-field">-</p>
+                </div>
+                <div class="form-group">
+                    <label>显示名：</label>
+                    <input type="text" id="editDisplayName">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="editIsAdmin">
+                        设为管理员
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelEditUser">取消</button>
+                <button class="btn-primary" id="confirmEditUser">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改密码对话框 -->
+    <div class="modal" id="changePasswordModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>修改密码</h3>
+                <button class="modal-close" id="closeChangePasswordModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>用户：</label>
+                    <p id="changePasswordUsername" class="readonly-field">-</p>
+                </div>
+                <div class="form-group">
+                    <label>新密码：</label>
+                    <input type="password" id="newPasswordInput" placeholder="至少6个字符">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelChangePassword">取消</button>
+                <button class="btn-primary" id="confirmChangePassword">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/users.js"></script>
+</body>
+</html>
