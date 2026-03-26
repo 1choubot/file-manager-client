@@ -192,6 +192,15 @@ body {
     font-weight: 600;
 }
 
+.section-hint {
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border-color);
+    background: #f9fafb;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
 .btn-refresh {
     background: transparent;
     border: none;
@@ -264,6 +273,15 @@ body {
 }
 
 .user-item.active .user-name div:last-child {
+    color: #818cf8;
+}
+
+.user-secondary {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.user-item.active .user-secondary {
     color: #818cf8;
 }
 
@@ -823,4 +841,3 @@ body {
     box-shadow: var(--shadow-md);
     transform: translateY(-1px);
 }
-

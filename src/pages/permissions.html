@@ -58,6 +58,7 @@
                     添加权限
                 </button>
             </div>
+            <div class="section-hint" id="scopeHint">请选择用户和文件夹后查看权限详情。</div>
             <div class="permission-details" id="permissionDetails">
                 <div class="empty-state">
                     <p>请选择用户和文件夹</p>
@@ -93,7 +94,7 @@
                             <input type="checkbox" id="permCanWrite">
                             可上传
                         </label>
-                        <label>
+                        <label id="permCanCreateFolderGroup">
                             <input type="checkbox" id="permCanCreateFolder">
                             可创建子文件夹
                         </label>
@@ -126,7 +127,7 @@
                             <input type="checkbox" id="editPermCanWrite">
                             可上传
                         </label>
-                        <label>
+                        <label id="editPermCanCreateFolderGroup">
                             <input type="checkbox" id="editPermCanCreateFolder">
                             可创建子文件夹
                         </label>
@@ -140,6 +141,7 @@
         </div>
     </div>
 
+    <script src="../js/common.js"></script>
     <script src="../js/permissions.js"></script>
 </body>
 </html>
