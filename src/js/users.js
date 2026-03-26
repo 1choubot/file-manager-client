@@ -54,8 +54,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
 
     bindEvents();
-    await loadDepartments();
-    await loadUsers();
+    await refreshPageData();
 });
 
 function bindEvents() {
@@ -63,7 +62,7 @@ function bindEvents() {
         window.location.href = 'main.html';
     });
 
-    document.getElementById('refreshBtn').addEventListener('click', loadUsers);
+    document.getElementById('refreshBtn').addEventListener('click', refreshPageData);
 
     document.getElementById('addUserBtn').addEventListener('click', showAddUserModal);
     document.getElementById('closeAddUserModal').addEventListener('click', hideAddUserModal);
@@ -77,6 +76,11 @@ function bindEvents() {
     document.getElementById('closeChangePasswordModal').addEventListener('click', hideChangePasswordModal);
     document.getElementById('cancelChangePassword').addEventListener('click', hideChangePasswordModal);
     document.getElementById('confirmChangePassword').addEventListener('click', changePassword);
+}
+
+async function refreshPageData() {
+    await loadDepartments();
+    await loadUsers();
 }
 
 async function loadDepartments() {
@@ -328,7 +332,7 @@ async function changePassword() {
 
     try {
         await axios.put(`${serverUrl}/api/admin/users/${changingPasswordUserId}/password`, {
-            password
+            new_password: password
         }, {
             headers: {
                 Authorization: `Bearer ${token}`
