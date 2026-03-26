@@ -151,9 +151,84 @@ let currentFolder = null;
 let currentFolderPermissions = null; // 当前文件夹的权限
 let folders = [];
 let files = [];
+let departments = [];
+
+function isSuperAdmin() {
+    return Boolean(user && user.is_super_admin);
+}
+
+function isNormalAdmin() {
+    return Boolean(user && user.is_admin && !user.is_super_admin);
+}
+
+function canAccessPermissionPage() {
+    return isSuperAdmin() || isNormalAdmin();
+}
+
+function canCreateProject() {
+    return isSuperAdmin() || isNormalAdmin();
+}
+
+function applyRoleBasedUi() {
+    let roleText = '(员工)';
+    if (isSuperAdmin()) {
+        roleText = '(系统管理员)';
+    } else if (isNormalAdmin()) {
+        roleText = '(管理员)';
+    }
+
+    document.getElementById('userInfo').textContent = `${user.display_name} ${roleText}`;
+    document.getElementById('permissionBtn').style.display = canAccessPermissionPage() ? 'inline-flex' : 'none';
+    document.getElementById('departmentsBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
+    document.getElementById('userManageBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
+    document.getElementById('logsBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
+    document.getElementById('createProjectBtn').style.display = canCreateProject() ? 'inline-flex' : 'none';
+    document.getElementById('createFolderBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
+    document.getElementById('createProjectBtn').disabled = !canCreateProject();
+
+    updateActionButtons();
+}
+
+async function loadDepartments() {
+    if (!canCreateProject()) {
+        departments = [];
+        renderDepartmentOptions();
+        return;
+    }
+
+    try {
+        const response = await axios.get(`${serverUrl}/api/departments`, {
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        });
+
+        departments = response.data.departments || [];
+        renderDepartmentOptions();
+    } catch (error) {
+        departments = [];
+        renderDepartmentOptions();
+        console.error('加载部门失败:', error);
+    }
+}
+
+function renderDepartmentOptions(selectedId = '') {
+    const select = document.getElementById('projectDepartmentSelect');
+    if (!select) {
+        return;
+    }
+
+    const options = ['<option value="">请选择部门</option>'];
+    departments.forEach((department) => {
+        const selected = String(selectedId) === String(department.id) ? ' selected' : '';
+        options.push(`<option value="${department.id}"${selected}>${escapeHtml(department.name)}</option>`);
+    });
+
+    select.innerHTML = options.join('');
+}
 
 // 初始化
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
     // 检查登录状态
     token = localStorage.getItem('token');
     user = JSON.parse(localStorage.getItem('user') || 'null');
@@ -165,36 +240,10 @@ window.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    // 显示用户信息
-    let roleText = '';
-    if (user.is_super_admin) {
-        roleText = '(超级管理员)';
-    } else if (user.is_admin) {
-        roleText = '(管理员)';
-    }
-    document.getElementById('userInfo').textContent = `${user.display_name} ${roleText}`;
+    applyRoleBasedUi();
 
-    // 如果是管理员，显示权限管理按钮和创建根文件夹按钮
-    if (user.is_admin) {
-        document.getElementById('permissionBtn').style.display = 'inline-block';
-        document.getElementById('userManageBtn').style.display = 'inline-block';
-        document.getElementById('logsBtn').style.display = 'inline-block';
-        document.getElementById('createRootFolderBtn').style.display = 'inline-block';
-
-        // 绑定权限管理按钮
-        document.getElementById('permissionBtn').addEventListener('click', () => {
-            window.location.href = 'permissions.html';
-        });
-
-        // 绑定用户管理按钮
-        document.getElementById('userManageBtn').addEventListener('click', () => {
-            window.location.href = 'users.html';
-        });
-
-        // 绑定操作日志按钮
-        document.getElementById('logsBtn').addEventListener('click', () => {
-            window.location.href = 'logs.html';
-        });
+    if (canCreateProject()) {
+        await loadDepartments();
     }
 
     // 绑定事件
@@ -209,11 +258,26 @@ function bindEvents() {
     // 退出登录
     document.getElementById('logoutBtn').addEventListener('click', logout);
 
+    // 页面跳转
+    document.getElementById('permissionBtn').addEventListener('click', () => {
+        window.location.href = 'permissions.html';
+    });
+    document.getElementById('departmentsBtn').addEventListener('click', () => {
+        window.location.href = 'departments.html';
+    });
+    document.getElementById('userManageBtn').addEventListener('click', () => {
+        window.location.href = 'users.html';
+    });
+    document.getElementById('logsBtn').addEventListener('click', () => {
+        window.location.href = 'logs.html';
+    });
+
     // 刷新文件夹
     document.getElementById('refreshFolders').addEventListener('click', loadFolders);
 
-    // 创建根文件夹（管理员专用）
-    document.getElementById('createRootFolderBtn').addEventListener('click', showCreateRootFolderModal);
+    // 创建项目 / 子文件夹
+    document.getElementById('createProjectBtn').addEventListener('click', showCreateProjectModal);
+    document.getElementById('createFolderBtn').addEventListener('click', showCreateFolderModal);
 
     // 上传文件
     document.getElementById('uploadBtn').addEventListener('click', showUploadModal);
@@ -221,8 +285,7 @@ function bindEvents() {
     document.getElementById('cancelUpload').addEventListener('click', hideUploadModal);
     document.getElementById('confirmUpload').addEventListener('click', uploadFiles);
 
-    // 新建文件夹
-    document.getElementById('createFolderBtn').addEventListener('click', showCreateFolderModal);
+    // 创建项目 / 子文件夹对话框
     document.getElementById('closeCreateFolderModal').addEventListener('click', hideCreateFolderModal);
     document.getElementById('cancelCreateFolder').addEventListener('click', hideCreateFolderModal);
     document.getElementById('confirmCreateFolder').addEventListener('click', createFolder);
@@ -337,14 +400,14 @@ function renderTreeNodes(nodes, container, level) {
         const expandIcon = `<span class="expand-icon" ${expandIconStyle}>${expandIconContent}</span>`;
 
         // 判断是否有权限（管理员默认有权限）
-        const hasPermission = user.is_admin || node.has_permission !== false;
+        const hasPermission = isSuperAdmin() || isNormalAdmin() || node.has_permission !== false;
 
-        // 仅管理员显示重命名文件夹按钮
+        // 仅系统管理员显示重命名文件夹按钮
         const escapedFolderName = escapeHtml(node.name).replace(/'/g, '&#39;');
-        const renameBtn = user.is_admin ? `<button class="btn-rename-folder" title="重命名文件夹" onclick="showRenameFolderModal(${node.id}, '${escapedFolderName}', event)">✏️</button>` : '';
+        const renameBtn = isSuperAdmin() ? `<button class="btn-rename-folder" title="重命名文件夹" onclick="showRenameFolderModal(${node.id}, '${escapedFolderName}', event)">✏️</button>` : '';
 
         // 仅超级管理员显示删除文件夹按钮
-        const deleteBtn = user.is_super_admin ? `<button class="btn-delete-folder" title="删除文件夹" onclick="deleteFolder(${node.id}, event)">${ICONS.trash}</button>` : '';
+        const deleteBtn = isSuperAdmin() ? `<button class="btn-delete-folder" title="删除文件夹" onclick="deleteFolder(${node.id}, event)">${ICONS.trash}</button>` : '';
 
         folderItem.innerHTML = `
             ${expandIcon}
@@ -366,7 +429,7 @@ function renderTreeNodes(nodes, container, level) {
         folderItem.addEventListener('click', (e) => {
             if (!e.target.closest('.expand-icon') && !e.target.closest('.btn-delete-folder') && !e.target.closest('.btn-rename-folder')) {
                 if (hasPermission) {
-                    selectFolder(node);
+                    selectFolder(node, folderItem);
                 }
             }
         });
@@ -435,24 +498,39 @@ function toggleFolder(folderItem, node) {
 }
 
 // 选择文件夹
-function selectFolder(folder) {
+function selectFolder(folder, folderItem) {
     currentFolder = folder;
+    currentFolderPermissions = null;
 
     // 更新选中状态
     document.querySelectorAll('.folder-item').forEach(item => {
         item.classList.remove('active');
     });
-    event.currentTarget.classList.add('active');
+    if (folderItem) {
+        folderItem.classList.add('active');
+    }
 
     // 更新面包屑
     document.getElementById('breadcrumb').textContent = folder.path;
 
-    // 启用操作按钮
-    document.getElementById('uploadBtn').disabled = false;
-    document.getElementById('createFolderBtn').disabled = false;
+    updateActionButtons();
 
     // 加载文件列表（会同时获取权限）
     loadFiles(folder.id);
+}
+
+function updateActionButtons() {
+    const uploadBtn = document.getElementById('uploadBtn');
+    const createFolderBtn = document.getElementById('createFolderBtn');
+
+    if (!currentFolder || !currentFolderPermissions) {
+        uploadBtn.disabled = true;
+        createFolderBtn.disabled = true;
+        return;
+    }
+
+    uploadBtn.disabled = !currentFolderPermissions.can_write;
+    createFolderBtn.disabled = !isSuperAdmin() || !currentFolderPermissions.can_create_folder;
 }
 
 // 加载文件列表
@@ -471,12 +549,17 @@ async function loadFiles(folderId) {
             files = response.data.files;
             // 保存权限信息
             currentFolderPermissions = response.data.permissions;
+            updateActionButtons();
             renderFileList(files);
         } else {
+            currentFolderPermissions = null;
+            updateActionButtons();
             fileList.innerHTML = '<div class="loading">加载失败</div>';
         }
     } catch (error) {
         console.error('加载文件失败:', error);
+        currentFolderPermissions = null;
+        updateActionButtons();
         fileList.innerHTML = '<div class="loading">加载失败</div>';
     }
 }
@@ -520,9 +603,9 @@ function renderFileList(files) {
                 <td>${escapeHtml(file.uploaded_at)}</td>
                 <td>
                     <div class="file-actions">
-                        <button class="btn-link" onclick="downloadFile(${file.id}, '${safeNameAttr}')">下载</button>
-                        ${user.is_admin ? `<button class="btn-link" onclick="showRenameFileModal(${file.id}, '${safeNameAttr}')">重命名</button>` : ''}
-                        ${user.is_super_admin ? `<button class="btn-link btn-danger" onclick="deleteFile(${file.id})">删除</button>` : ''}
+                        <button class="btn-link" onclick="downloadFile(${file.id}, '${safeNameAttr}')">查看</button>
+                        ${(isSuperAdmin() || isNormalAdmin()) ? `<button class="btn-link" onclick="showRenameFileModal(${file.id}, '${safeNameAttr}')">重命名</button>` : ''}
+                        ${isSuperAdmin() ? `<button class="btn-link btn-danger" onclick="deleteFile(${file.id})">删除</button>` : ''}
                     </div>
                 </td>
             </tr>
@@ -701,10 +784,10 @@ async function deleteFolder(folderId, event) {
         // 如果删除的是当前选中的文件夹，清空右侧内容
         if (currentFolder && currentFolder.id === folderId) {
             currentFolder = null;
+            currentFolderPermissions = null;
             document.getElementById('breadcrumb').textContent = '请选择文件夹';
             document.getElementById('fileList').innerHTML = '<div class="empty-state"><p>请从左侧选择一个文件夹</p></div>';
-            document.getElementById('uploadBtn').disabled = true;
-            document.getElementById('createFolderBtn').disabled = true;
+            updateActionButtons();
         }
 
         // 刷新文件夹列表
@@ -716,59 +799,122 @@ async function deleteFolder(folderId, event) {
     }
 }
 
-// 显示新建文件夹对话框
-function showCreateFolderModal() {
-    document.getElementById('createFolderModal').style.display = 'flex';
-    document.getElementById('folderNameInput').value = '';
-    document.getElementById('folderNameInput').dataset.isRoot = 'false';
-}
-
-// 显示新建根文件夹对话框
-function showCreateRootFolderModal() {
-    document.getElementById('createFolderModal').style.display = 'flex';
-    document.getElementById('folderNameInput').value = '';
-    document.getElementById('folderNameInput').dataset.isRoot = 'true';
-}
-
-// 隐藏新建文件夹对话框
-function hideCreateFolderModal() {
-    document.getElementById('createFolderModal').style.display = 'none';
-}
-
-// 创建文件夹
-async function createFolder() {
-    const folderNameInput = document.getElementById('folderNameInput');
-    const folderName = folderNameInput.value.trim();
-    const isRoot = folderNameInput.dataset.isRoot === 'true';
-
-    if (!folderName) {
-        showAlert('请输入文件夹名称', 'info');
+async function showCreateProjectModal() {
+    if (!canCreateProject()) {
         return;
     }
 
-    // 如果不是创建根文件夹，需要选择父文件夹
-    if (!isRoot && !currentFolder) {
+    if (isSuperAdmin() && departments.length === 0) {
+        await loadDepartments();
+    }
+
+    if (isSuperAdmin() && departments.length === 0) {
+        showAlert('暂无可用部门，请先在部门管理中创建部门', 'info');
+        return;
+    }
+
+    if (isNormalAdmin() && !user.department_id) {
+        showAlert('当前账号未配置所属部门，无法创建项目', 'error');
+        return;
+    }
+
+    document.getElementById('createFolderModalTitle').textContent = '创建项目';
+    document.getElementById('folderNameLabel').textContent = '项目名称：';
+    document.getElementById('folderNameInput').placeholder = '请输入项目名称';
+    document.getElementById('folderNameInput').value = '';
+    document.getElementById('folderNameInput').dataset.mode = 'project';
+    document.getElementById('projectDepartmentGroup').style.display = isSuperAdmin() ? 'block' : 'none';
+    renderDepartmentOptions();
+    document.getElementById('projectDepartmentSelect').value = '';
+    document.getElementById('createFolderModal').style.display = 'flex';
+    document.getElementById('folderNameInput').focus();
+}
+
+// 显示新建子文件夹对话框
+function showCreateFolderModal() {
+    if (!isSuperAdmin()) {
+        return;
+    }
+
+    if (!currentFolder) {
         showAlert('请先选择父文件夹', 'info');
         return;
     }
 
+    document.getElementById('createFolderModal').style.display = 'flex';
+    document.getElementById('createFolderModalTitle').textContent = '创建子文件夹';
+    document.getElementById('folderNameLabel').textContent = '文件夹名称：';
+    document.getElementById('folderNameInput').placeholder = '请输入子文件夹名称';
+    document.getElementById('folderNameInput').value = '';
+    document.getElementById('folderNameInput').dataset.mode = 'subfolder';
+    document.getElementById('projectDepartmentGroup').style.display = 'none';
+    document.getElementById('folderNameInput').focus();
+}
+
+// 隐藏创建项目 / 子文件夹对话框
+function hideCreateFolderModal() {
+    document.getElementById('createFolderModal').style.display = 'none';
+}
+
+// 创建项目 / 子文件夹
+async function createFolder() {
+    const folderNameInput = document.getElementById('folderNameInput');
+    const folderName = folderNameInput.value.trim();
+    const mode = folderNameInput.dataset.mode || 'project';
+
+    if (!folderName) {
+        showAlert(mode === 'project' ? '请输入项目名称' : '请输入文件夹名称', 'info');
+        return;
+    }
+
     try {
-        await axios.post(`${serverUrl}/api/folders`, {
-            name: folderName,
-            parent_id: isRoot ? null : currentFolder.id
-        }, {
+        const payload = {
+            name: folderName
+        };
+
+        if (mode === 'project') {
+            payload.is_project = true;
+
+            if (isSuperAdmin()) {
+                const departmentId = Number(document.getElementById('projectDepartmentSelect').value);
+                if (!departmentId) {
+                    showAlert('请选择项目归属部门', 'info');
+                    return;
+                }
+                payload.department_id = departmentId;
+            } else if (!user.department_id) {
+                showAlert('当前账号未配置所属部门，无法创建项目', 'error');
+                return;
+            }
+        } else {
+            if (!currentFolder) {
+                showAlert('请先选择父文件夹', 'info');
+                return;
+            }
+            payload.parent_id = currentFolder.id;
+        }
+
+        const response = await axios.post(`${serverUrl}/api/folders`, payload, {
             headers: {
                 'Authorization': `Bearer ${token}`
             }
         });
 
-        showAlert('创建成功！', 'success');
+        const successMessage = mode === 'project' ? '项目创建成功！' : '子文件夹创建成功！';
+        const finalMessage = response.data.warning ? `${successMessage}\n${response.data.warning}` : successMessage;
+
+        showAlert(finalMessage, 'success');
         hideCreateFolderModal();
         loadFolders();
 
+        if (mode === 'subfolder' && currentFolder) {
+            loadFiles(currentFolder.id);
+        }
+
     } catch (error) {
-        console.error('创建失败:', error);
-        showAlert('创建失败: ' + (error.response?.data?.error || error.message), 'error');
+        const actionText = mode === 'project' ? '创建项目' : '创建子文件夹';
+        console.error(`${actionText}失败:`, error);
+        showAlert(`${actionText}失败: ` + (error.response?.data?.error || error.message), 'error');
     }
 }
 
@@ -849,7 +995,7 @@ function displaySearchResults(files) {
                 <div class="search-result-info">上传时间：${escapeHtml(file.uploaded_at)}</div>
                 <div class="search-result-info">所在文件夹：${escapeHtml(file.folder_path)}</div>
                 <div class="search-result-actions">
-                    <button class="btn-link" onclick="downloadFile(${file.id}, '${safeNameAttr}')">下载</button>
+                    <button class="btn-link" onclick="downloadFile(${file.id}, '${safeNameAttr}')">查看</button>
                 </div>
             </div>
         `;

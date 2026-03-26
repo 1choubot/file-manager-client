@@ -594,7 +594,8 @@ body {
 
 .modal-body input[type="text"],
 .modal-body input[type="file"],
-.modal-body input[type="date"] {
+.modal-body input[type="date"],
+.modal-body select {
     width: 100%;
     padding: 10px 12px;
     border: 1px solid var(--border-color);
@@ -604,9 +605,17 @@ body {
 }
 
 .modal-body input[type="text"]:focus,
-.modal-body input[type="date"]:focus {
+.modal-body input[type="date"]:focus,
+.modal-body select:focus {
     border-color: var(--primary-color);
     box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.field-hint {
+    display: block;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
 }
 
 .upload-info {

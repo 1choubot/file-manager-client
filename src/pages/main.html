@@ -28,9 +28,6 @@
                     <button class="btn-refresh" id="refreshFolders" title="刷新">
                         <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                     </button>
-                    <button class="btn-refresh" id="createRootFolderBtn" title="新建根文件夹" style="display: none;">
-                        <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-                    </button>
                 </div>
             </div>
             <div class="folder-tree" id="folderTree">
@@ -51,9 +48,13 @@
                     <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg>
                     上传文件
                 </button>
-                <button class="btn-secondary" id="createFolderBtn" disabled>
+                <button class="btn-secondary" id="createProjectBtn" style="display: none;">
                     <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10.5v6m3-3H9m4.06-7.19l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" /></svg>
-                    新建文件夹
+                    创建项目
+                </button>
+                <button class="btn-secondary" id="createFolderBtn" style="display: none;" disabled>
+                    <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10.5v6m3-3H9m4.06-7.19l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" /></svg>
+                    创建子文件夹
                 </button>
                 <button class="btn-secondary" id="searchBtn">
                     <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
@@ -62,6 +63,10 @@
                 <button class="btn-secondary" id="permissionBtn" style="display: none;">
                     <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" /></svg>
                     权限管理
+                </button>
+                <button class="btn-secondary" id="departmentsBtn" style="display: none;">
+                    <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M5.25 21V7.5m4.5 13.5V7.5m4.5 13.5V7.5m4.5 13.5V7.5M4.5 7.5h15M7.5 4.5h9l3 3H4.5l3-3z" /></svg>
+                    部门管理
                 </button>
                 <button class="btn-secondary" id="userManageBtn" style="display: none;">
                     <svg class="icon" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" /></svg>
@@ -109,16 +114,25 @@
         </div>
     </div>
 
-    <!-- 新建文件夹对话框 -->
+    <!-- 创建项目 / 子文件夹对话框 -->
     <div class="modal" id="createFolderModal" style="display: none;">
         <div class="modal-content">
             <div class="modal-header">
-                <h3>新建文件夹</h3>
+                <h3 id="createFolderModalTitle">创建项目</h3>
                 <button class="modal-close" id="closeCreateFolderModal">×</button>
             </div>
             <div class="modal-body">
-                <label for="folderNameInput">文件夹名称：</label>
-                <input type="text" id="folderNameInput" placeholder="请输入文件夹名称">
+                <div class="form-group">
+                    <label for="folderNameInput" id="folderNameLabel">项目名称：</label>
+                    <input type="text" id="folderNameInput" placeholder="请输入项目名称">
+                </div>
+                <div class="form-group" id="projectDepartmentGroup" style="display: none;">
+                    <label for="projectDepartmentSelect">归属部门：</label>
+                    <select id="projectDepartmentSelect">
+                        <option value="">请选择部门</option>
+                    </select>
+                    <small class="field-hint">系统管理员创建项目时必须指定归属部门。</small>
+                </div>
             </div>
             <div class="modal-footer">
                 <button class="btn-secondary" id="cancelCreateFolder">取消</button>
