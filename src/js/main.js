@@ -1,10 +1,18 @@
 // main.js - 主界面逻辑
 const axios = require('axios');
 
-// HTML转义函数（防止XSS注入）
-function escapeHtml(str) {
-    if (!str) return '';
-    return String(str)
+const appCommon = window.appCommon || {};
+
+function escapeHtml(value) {
+    if (appCommon.escapeHtml) {
+        return appCommon.escapeHtml(value);
+    }
+
+    if (value === null || value === undefined) {
+        return '';
+    }
+
+    return String(value)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -24,123 +32,21 @@ const ICONS = {
     info: `<svg class="icon" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12zm8.706-1.442c1.146-.573 2.437.463 2.126 1.706l-.709 2.836.042-.02a.75.75 0 01.67 1.34l-.04.022c-1.147.573-2.438-.463-2.127-1.706l.71-2.836-.042.02a.75.75 0 11-.671-1.34l.041-.022zM12 9a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" /></svg>`
 };
 
-// 美化的确认对话框
 function showConfirm(title, message, type = 'warning') {
-    return new Promise((resolve) => {
-        const dialog = document.createElement('div');
-        dialog.className = 'confirm-dialog';
-        dialog.innerHTML = `
-            <div class="confirm-dialog-content">
-                <div class="confirm-dialog-header">
-                    <h3>
-                        <span class="confirm-dialog-icon ${type}">${ICONS.warning}</span>
-                        ${title}
-                    </h3>
-                </div>
-                <div class="confirm-dialog-body">
-                    ${message.replace(/\n/g, '<br>')}
-                </div>
-                <div class="confirm-dialog-footer">
-                    <button class="btn-confirm-cancel">取消</button>
-                    <button class="btn-confirm-ok">确定</button>
-                </div>
-            </div>
-        `;
+    if (appCommon.showConfirm) {
+        return appCommon.showConfirm(title, message, type);
+    }
 
-        document.body.appendChild(dialog);
-
-        const cancelBtn = dialog.querySelector('.btn-confirm-cancel');
-        const okBtn = dialog.querySelector('.btn-confirm-ok');
-
-        const cleanup = () => {
-            dialog.remove();
-        };
-
-        cancelBtn.onclick = () => {
-            cleanup();
-            resolve(false);
-        };
-
-        okBtn.onclick = () => {
-            cleanup();
-            resolve(true);
-        };
-
-        // 点击背景关闭
-        dialog.onclick = (e) => {
-            if (e.target === dialog) {
-                cleanup();
-                resolve(false);
-            }
-        };
-    });
+    return Promise.resolve(window.confirm(message));
 }
 
-// 美化的通知对话框
 function showAlert(message, type = 'success') {
-    return new Promise((resolve) => {
-        const iconMap = {
-            success: ICONS.success,
-            error: ICONS.error,
-            info: ICONS.info
-        };
+    if (appCommon.showAlert) {
+        return appCommon.showAlert(message, type);
+    }
 
-        const titleMap = {
-            success: '成功',
-            error: '错误',
-            info: '提示'
-        };
-
-        const dialog = document.createElement('div');
-        dialog.className = 'alert-dialog';
-        dialog.innerHTML = `
-            <div class="alert-dialog-content">
-                <div class="alert-dialog-header">
-                    <h3>
-                        <span class="alert-dialog-icon ${type}">${iconMap[type]}</span>
-                        ${titleMap[type]}
-                    </h3>
-                </div>
-                <div class="alert-dialog-body">
-                    ${message.replace(/\n/g, '<br>')}
-                </div>
-                <div class="alert-dialog-footer">
-                    <button class="btn-alert-ok">确定</button>
-                </div>
-            </div>
-        `;
-
-        document.body.appendChild(dialog);
-
-        const okBtn = dialog.querySelector('.btn-alert-ok');
-
-        const cleanup = () => {
-            dialog.remove();
-        };
-
-        okBtn.onclick = () => {
-            cleanup();
-            resolve();
-        };
-
-        // 点击背景关闭
-        dialog.onclick = (e) => {
-            if (e.target === dialog) {
-                cleanup();
-                resolve();
-            }
-        };
-
-        // ESC键关闭
-        const handleEsc = (e) => {
-            if (e.key === 'Escape') {
-                cleanup();
-                resolve();
-                document.removeEventListener('keydown', handleEsc);
-            }
-        };
-        document.addEventListener('keydown', handleEsc);
-    });
+    window.alert(message);
+    return Promise.resolve();
 }
 
 // 全局变量
@@ -154,10 +60,18 @@ let files = [];
 let departments = [];
 
 function isSuperAdmin() {
+    if (appCommon.isSuperAdmin) {
+        return appCommon.isSuperAdmin(user);
+    }
+
     return Boolean(user && user.is_super_admin);
 }
 
 function isNormalAdmin() {
+    if (appCommon.canAccessRole) {
+        return appCommon.canAccessRole('normal_admin', user);
+    }
+
     return Boolean(user && user.is_admin && !user.is_super_admin);
 }
 
@@ -170,20 +84,37 @@ function canCreateProject() {
 }
 
 function applyRoleBasedUi() {
-    let roleText = '(员工)';
-    if (isSuperAdmin()) {
-        roleText = '(系统管理员)';
-    } else if (isNormalAdmin()) {
-        roleText = '(管理员)';
+    if (appCommon.setUserInfo) {
+        appCommon.setUserInfo('userInfo', user);
+    } else {
+        let roleText = '(员工)';
+        if (isSuperAdmin()) {
+            roleText = '(系统管理员)';
+        } else if (isNormalAdmin()) {
+            roleText = '(管理员)';
+        }
+
+        document.getElementById('userInfo').textContent = `${user.display_name} ${roleText}`;
     }
 
-    document.getElementById('userInfo').textContent = `${user.display_name} ${roleText}`;
-    document.getElementById('permissionBtn').style.display = canAccessPermissionPage() ? 'inline-flex' : 'none';
-    document.getElementById('departmentsBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
-    document.getElementById('userManageBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
-    document.getElementById('logsBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
-    document.getElementById('createProjectBtn').style.display = canCreateProject() ? 'inline-flex' : 'none';
-    document.getElementById('createFolderBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
+    if (appCommon.applyRoleVisibility) {
+        appCommon.applyRoleVisibility([
+            { id: 'permissionBtn', roles: ['super_admin', 'normal_admin'], display: 'inline-flex' },
+            { id: 'departmentsBtn', roles: 'super_admin', display: 'inline-flex' },
+            { id: 'userManageBtn', roles: 'super_admin', display: 'inline-flex' },
+            { id: 'logsBtn', roles: 'super_admin', display: 'inline-flex' },
+            { id: 'createProjectBtn', roles: ['super_admin', 'normal_admin'], display: 'inline-flex' },
+            { id: 'createFolderBtn', roles: 'super_admin', display: 'inline-flex' }
+        ], user);
+    } else {
+        document.getElementById('permissionBtn').style.display = canAccessPermissionPage() ? 'inline-flex' : 'none';
+        document.getElementById('departmentsBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
+        document.getElementById('userManageBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
+        document.getElementById('logsBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
+        document.getElementById('createProjectBtn').style.display = canCreateProject() ? 'inline-flex' : 'none';
+        document.getElementById('createFolderBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
+    }
+
     document.getElementById('createProjectBtn').disabled = !canCreateProject();
 
     updateActionButtons();
@@ -229,15 +160,36 @@ function renderDepartmentOptions(selectedId = '') {
 
 // 初始化
 window.addEventListener('DOMContentLoaded', async () => {
-    // 检查登录状态
-    token = localStorage.getItem('token');
-    user = JSON.parse(localStorage.getItem('user') || 'null');
-    serverUrl = localStorage.getItem('serverUrl');
+    token = appCommon.getToken ? appCommon.getToken() : localStorage.getItem('token');
+    user = appCommon.getCurrentUser
+        ? appCommon.getCurrentUser()
+        : JSON.parse(localStorage.getItem('user') || 'null');
+    serverUrl = appCommon.getServerUrl ? appCommon.getServerUrl() : localStorage.getItem('serverUrl');
 
     if (!token || !user) {
-        // 未登录，跳转到登录页
         window.location.href = 'login.html';
         return;
+    }
+
+    if (appCommon.ensurePageAccess) {
+        const accessUser = await appCommon.ensurePageAccess();
+        if (!accessUser) {
+            return;
+        }
+        user = accessUser;
+    }
+
+    if (appCommon.refreshCurrentUser) {
+        try {
+            const refreshedUser = await appCommon.refreshCurrentUser();
+            if (refreshedUser) {
+                user = refreshedUser;
+            }
+        } catch (error) {
+            if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+                return;
+            }
+        }
     }
 
     applyRoleBasedUi();
@@ -310,8 +262,12 @@ function bindEvents() {
 async function logout() {
     const confirmed = await showConfirm('退出登录', '确定要退出登录吗？', 'warning');
     if (confirmed) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+        if (appCommon.clearSession) {
+            appCommon.clearSession();
+        } else {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+        }
         window.location.href = 'login.html';
     }
 }
@@ -339,8 +295,14 @@ async function loadFolders() {
         folderTree.innerHTML = '<div class="loading">加载失败</div>';
 
         if (error.response && error.response.status === 401) {
-            showAlert('登录已过期，请重新登录', 'error');
-            logout();
+            await showAlert('登录已过期，请重新登录', 'error');
+            if (appCommon.redirectToLogin) {
+                appCommon.redirectToLogin();
+            } else {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = 'login.html';
+            }
         }
     }
 }
