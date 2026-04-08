@@ -59,24 +59,40 @@ let folders = [];
 let files = [];
 let departments = [];
 
-function isSuperAdmin() {
-    if (appCommon.isSuperAdmin) {
-        return appCommon.isSuperAdmin(user);
+function isSystemAdmin() {
+    if (appCommon.isSystemAdmin) {
+        return appCommon.isSystemAdmin(user);
     }
 
-    return Boolean(user && user.is_super_admin);
+    return Boolean(user && user.is_system_admin);
+}
+
+function isSuperAdmin() {
+    if (appCommon.isGeneralManager) {
+        return appCommon.isGeneralManager(user);
+    }
+
+    return Boolean(user && user.is_super_admin && !user.is_system_admin);
 }
 
 function isNormalAdmin() {
-    if (appCommon.canAccessRole) {
-        return appCommon.canAccessRole('normal_admin', user);
+    if (appCommon.isNormalAdmin) {
+        return appCommon.isNormalAdmin(user);
     }
 
-    return Boolean(user && user.is_admin && !user.is_super_admin);
+    return Boolean(user && user.is_admin && !user.is_super_admin && !user.is_system_admin);
+}
+
+function canManagePermissions() {
+    if (appCommon.canManagePermissions) {
+        return appCommon.canManagePermissions(user);
+    }
+
+    return isSuperAdmin() || isNormalAdmin();
 }
 
 function canAccessPermissionPage() {
-    return isSuperAdmin() || isNormalAdmin();
+    return canManagePermissions();
 }
 
 function canCreateProject() {
@@ -88,10 +104,12 @@ function applyRoleBasedUi() {
         appCommon.setUserInfo('userInfo', user);
     } else {
         let roleText = '(员工)';
-        if (isSuperAdmin()) {
+        if (isSystemAdmin()) {
             roleText = '(系统管理员)';
+        } else if (isSuperAdmin()) {
+            roleText = '(总经理)';
         } else if (isNormalAdmin()) {
-            roleText = '(管理员)';
+            roleText = '(普通管理员)';
         }
 
         document.getElementById('userInfo').textContent = `${user.display_name} ${roleText}`;
@@ -99,20 +117,17 @@ function applyRoleBasedUi() {
 
     if (appCommon.applyRoleVisibility) {
         appCommon.applyRoleVisibility([
-            { id: 'permissionBtn', roles: ['super_admin', 'normal_admin'], display: 'inline-flex' },
-            { id: 'departmentsBtn', roles: 'super_admin', display: 'inline-flex' },
-            { id: 'userManageBtn', roles: 'super_admin', display: 'inline-flex' },
-            { id: 'logsBtn', roles: 'super_admin', display: 'inline-flex' },
-            { id: 'createProjectBtn', roles: ['super_admin', 'normal_admin'], display: 'inline-flex' },
-            { id: 'createFolderBtn', roles: 'super_admin', display: 'inline-flex' }
+            { id: 'permissionBtn', roles: ['general_manager', 'normal_admin'], display: 'inline-flex' },
+            { id: 'createProjectBtn', roles: ['general_manager', 'normal_admin'], display: 'inline-flex' },
+            { id: 'createFolderBtn', roles: 'general_manager', display: 'inline-flex' }
         ], user);
     } else {
         document.getElementById('permissionBtn').style.display = canAccessPermissionPage() ? 'inline-flex' : 'none';
-        document.getElementById('departmentsBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
-        document.getElementById('userManageBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
-        document.getElementById('logsBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
         document.getElementById('createProjectBtn').style.display = canCreateProject() ? 'inline-flex' : 'none';
         document.getElementById('createFolderBtn').style.display = isSuperAdmin() ? 'inline-flex' : 'none';
+        document.getElementById('departmentsBtn').style.display = 'none';
+        document.getElementById('userManageBtn').style.display = 'none';
+        document.getElementById('logsBtn').style.display = 'none';
     }
 
     document.getElementById('createProjectBtn').disabled = !canCreateProject();
@@ -172,7 +187,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (appCommon.ensurePageAccess) {
-        const accessUser = await appCommon.ensurePageAccess();
+        const accessUser = await appCommon.ensurePageAccess({ fileDomainOnly: true });
         if (!accessUser) {
             return;
         }
@@ -184,6 +199,10 @@ window.addEventListener('DOMContentLoaded', async () => {
             const refreshedUser = await appCommon.refreshCurrentUser();
             if (refreshedUser) {
                 user = refreshedUser;
+                if (appCommon.canAccessFileDomain && !appCommon.canAccessFileDomain(user)) {
+                    appCommon.redirectToHome(user);
+                    return;
+                }
             }
         } catch (error) {
             if (error.response && (error.response.status === 401 || error.response.status === 403)) {
@@ -361,15 +380,13 @@ function renderTreeNodes(nodes, container, level) {
         const expandIconStyle = hasChildren ? '' : 'style="visibility:hidden;"';
         const expandIcon = `<span class="expand-icon" ${expandIconStyle}>${expandIconContent}</span>`;
 
-        // 判断是否有权限（管理员默认有权限）
+        // 管理角色默认拥有当前返回节点的访问权
         const hasPermission = isSuperAdmin() || isNormalAdmin() || node.has_permission !== false;
 
-        // 仅系统管理员显示重命名文件夹按钮
         const escapedFolderName = escapeHtml(node.name).replace(/'/g, '&#39;');
-        const renameBtn = isSuperAdmin() ? `<button class="btn-rename-folder" title="重命名文件夹" onclick="showRenameFolderModal(${node.id}, '${escapedFolderName}', event)">✏️</button>` : '';
+        const renameBtn = node.can_rename ? `<button class="btn-rename-folder" title="重命名文件夹" onclick="showRenameFolderModal(${node.id}, '${escapedFolderName}', event)">✏️</button>` : '';
 
-        // 仅超级管理员显示删除文件夹按钮
-        const deleteBtn = isSuperAdmin() ? `<button class="btn-delete-folder" title="删除文件夹" onclick="deleteFolder(${node.id}, event)">${ICONS.trash}</button>` : '';
+        const deleteBtn = node.can_delete ? `<button class="btn-delete-folder" title="删除文件夹" onclick="deleteFolder(${node.id}, event)">${ICONS.trash}</button>` : '';
 
         folderItem.innerHTML = `
             ${expandIcon}

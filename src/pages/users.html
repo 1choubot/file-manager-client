@@ -37,24 +37,9 @@
 
         <!-- 用户列表 -->
         <div class="user-list-container">
-            <table class="user-table" id="userTable">
-                <thead>
-                    <tr>
-                        <th>序号</th>
-                        <th>用户名</th>
-                        <th>显示名</th>
-                        <th>角色</th>
-                        <th>所属部门</th>
-                        <th>创建时间</th>
-                        <th>操作</th>
-                    </tr>
-                </thead>
-                <tbody id="userTableBody">
-                    <tr>
-                        <td colspan="7" class="loading">加载中...</td>
-                    </tr>
-                </tbody>
-            </table>
+            <div class="user-groups" id="userGroups">
+                <div class="loading">加载中...</div>
+            </div>
         </div>
     </div>
 
@@ -79,17 +64,20 @@
                     <input type="password" id="newPassword" placeholder="至少6个字符">
                 </div>
                 <div class="form-group">
+                    <label for="newRoleType">角色：</label>
+                    <select id="newRoleType">
+                        <option value="employee">员工</option>
+                        <option value="normal_admin">普通管理员</option>
+                        <option value="general_manager">总经理</option>
+                        <option value="system_admin">系统管理员</option>
+                    </select>
+                </div>
+                <div class="form-group" id="newDepartmentGroup">
                     <label for="newDepartmentId">所属部门：</label>
                     <select id="newDepartmentId">
                         <option value="">请选择部门</option>
                     </select>
-                    <small class="field-hint">创建普通管理员和员工时必须指定所属部门。</small>
-                </div>
-                <div class="form-group">
-                    <label>
-                        <input type="checkbox" id="newIsAdmin">
-                        设为管理员
-                    </label>
+                    <small class="field-hint" id="newDepartmentHint">普通管理员和员工必须指定所属部门。</small>
                 </div>
             </div>
             <div class="modal-footer">
@@ -116,17 +104,20 @@
                     <input type="text" id="editDisplayName">
                 </div>
                 <div class="form-group">
-                    <label>
-                        <input type="checkbox" id="editIsAdmin">
-                        设为管理员
-                    </label>
+                    <label for="editRoleType">角色：</label>
+                    <select id="editRoleType">
+                        <option value="employee">员工</option>
+                        <option value="normal_admin">普通管理员</option>
+                        <option value="general_manager">总经理</option>
+                        <option value="system_admin">系统管理员</option>
+                    </select>
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="editDepartmentGroup">
                     <label for="editDepartmentId">所属部门：</label>
                     <select id="editDepartmentId">
                         <option value="">请选择部门</option>
                     </select>
-                    <small class="field-hint">普通管理员和员工必须保留所属部门；系统管理员账号不设置部门。</small>
+                    <small class="field-hint" id="editDepartmentHint">普通管理员和员工必须保留所属部门；系统账号不设置部门。</small>
                 </div>
             </div>
             <div class="modal-footer">

@@ -1,6 +1,7 @@
 // login.js - 登录页面逻辑
 const axios = require('axios');
 const { ipcRenderer } = require('electron');
+const appCommon = window.appCommon || {};
 
 // 获取表单元素
 const loginForm = document.getElementById('loginForm');
@@ -77,9 +78,9 @@ loginForm.addEventListener('submit', async (e) => {
             password: password
         });
 
-        if (response.data.success) {
-            // 登录成功，保存token和用户信息
-            const { token, user } = response.data;
+            if (response.data.success) {
+                // 登录成功，保存token和用户信息
+                const { token, user } = response.data;
 
             // 保存到localStorage
             localStorage.setItem('token', token);
@@ -99,8 +100,12 @@ loginForm.addEventListener('submit', async (e) => {
                 localStorage.removeItem('savedServerUrl');
             }
 
-            // 跳转到主界面
-            window.location.href = 'main.html';
+            // 按角色跳转到对应首页
+            if (appCommon.getHomePage) {
+                window.location.href = appCommon.getHomePage(user);
+            } else {
+                window.location.href = user && user.is_system_admin ? 'admin-home.html' : 'main.html';
+            }
         } else {
             showError('登录失败：' + (response.data.error || '未知错误'));
         }

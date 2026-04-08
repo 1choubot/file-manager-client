@@ -203,13 +203,126 @@ body {
 /* 用户列表容器 */
 .user-list-container {
     flex: 1;
+    overflow-y: auto;
+}
+
+.user-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.user-group {
     background: white;
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-sm);
     border: 1px solid var(--border-color);
     overflow: hidden;
+}
+
+.user-group-toggle-btn {
+    width: 100%;
+    border: none;
+    padding: 18px 20px;
     display: flex;
-    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(135deg, #f8fafc, #eef2ff);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.user-group-toggle-btn:hover {
+    background: linear-gradient(135deg, #f1f5f9, #e0e7ff);
+}
+
+.user-group-toggle-btn:focus-visible {
+    outline: 2px solid rgba(79, 70, 229, 0.35);
+    outline-offset: -2px;
+}
+
+.user-group-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+}
+
+.user-group-toggle {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary-color);
+    margin-top: 2px;
+}
+
+.user-group-text {
+    min-width: 0;
+}
+
+.user-group-title {
+    display: block;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.group-description {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.group-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary-color);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.user-group-content {
+    display: none;
+    padding: 0 20px 18px 28px;
+    background: #fcfcff;
+}
+
+.user-group.expanded .user-group-content {
+    display: block;
+}
+
+.user-group-content-inner {
+    padding-left: 14px;
+    border-left: 1px dashed #dbe3f0;
+}
+
+.user-group.system-group .user-group-content {
+    padding-left: 20px;
+}
+
+.user-group.system-group .user-group-content-inner {
+    padding-left: 0;
+    border-left: none;
+}
+
+.user-table-wrap {
+    margin-top: 2px;
+    overflow-x: auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: white;
 }
 
 .user-table {
@@ -256,19 +369,41 @@ body {
     font-weight: 500;
 }
 
-.role-admin {
+.role-system-admin {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.role-general-manager {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.role-normal-admin {
     background: #e0e7ff;
     color: #4338ca;
 }
 
-.role-user {
+.role-employee {
     background: #f3f4f6;
     color: #4b5563;
 }
 
-.role-super-admin {
-    background: #fef3c7;
-    color: #d97706;
+.user-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.current-user-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 11px;
+    font-weight: 700;
 }
 
 /* 操作按钮 */
@@ -276,6 +411,7 @@ body {
     display: flex;
     gap: 12px;
     justify-content: center;
+    align-items: center;
 }
 
 .btn-link {
@@ -302,6 +438,11 @@ body {
 .btn-danger:hover {
     background: #fef2f2;
     color: #dc2626;
+}
+
+.action-placeholder {
+    color: var(--text-secondary);
+    font-size: 12px;
 }
 
 /* 模态框 */
@@ -443,6 +584,20 @@ body {
     padding: 40px;
     color: var(--text-secondary);
     font-size: 14px;
+}
+
+@media (max-width: 960px) {
+    .main-container {
+        padding: 18px;
+    }
+
+    .toolbar {
+        flex-wrap: wrap;
+    }
+
+    .user-table {
+        min-width: 900px;
+    }
 }
 
 /* 自定义确认对话框 */

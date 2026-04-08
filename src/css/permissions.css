@@ -228,6 +228,75 @@ body {
 }
 
 /* 用户列表项 */
+.user-group {
+    margin-bottom: 14px;
+}
+
+.user-group:last-child {
+    margin-bottom: 0;
+}
+
+.user-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 8px 6px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.user-group-header:hover {
+    background: #f9fafb;
+    color: var(--text-main);
+}
+
+.user-group-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.user-group-toggle {
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+}
+
+.user-group-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user-group-count {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.user-group-items {
+    padding-top: 2px;
+    padding-left: 12px;
+    border-left: 1px dashed #dbe3f0;
+}
+
 .user-item {
     padding: 10px 12px;
     margin: 4px 0;
@@ -371,17 +440,42 @@ body {
     box-shadow: none;
 }
 
+.selection-summary {
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
+    color: var(--text-main);
+    font-size: 14px;
+    line-height: 1.7;
+    box-shadow: var(--shadow-sm);
+}
+
+.selection-summary strong {
+    color: #111827;
+}
+
 .empty-state {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    height: 100%;
+    width: 100%;
     color: var(--text-secondary);
     background: #f9fafb;
     border-radius: var(--radius-md);
     border: 1px dashed var(--border-color);
     min-height: 200px;
+    padding: 32px 24px;
+    text-align: center;
+}
+
+.permission-warning {
+    border-style: solid;
+    border-color: #fcd34d;
+    background: linear-gradient(180deg, #fffef2 0%, #fffbeb 100%);
+    color: #92400e;
 }
 
 .permission-table {
@@ -392,6 +486,7 @@ body {
     border-radius: var(--radius-md);
     overflow: hidden;
     border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
 }
 
 .permission-table th {
@@ -441,6 +536,8 @@ body {
     display: flex;
     gap: 12px;
     justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
 }
 
 .btn-link {
@@ -466,6 +563,48 @@ body {
 .btn-danger:hover {
     background: #fef2f2;
     color: #dc2626;
+}
+
+.permission-status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 72px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+}
+
+.status-direct {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.status-inherited {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+.permission-origin {
+    color: var(--text-main);
+    font-size: 13px;
+    line-height: 1.6;
+    word-break: break-all;
+}
+
+.permission-note {
+    margin-top: 6px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.action-placeholder {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.6;
 }
 
 /* 模态框 */

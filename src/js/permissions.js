@@ -19,7 +19,9 @@ let folders = [];
 let selectedUser = null;
 let selectedFolder = null;
 let currentPermissions = [];
+let currentEffectivePermissions = [];
 let editingPermissionId = null;
+let expandedDepartmentGroups = new Set();
 
 function escapeHtml(value) {
     if (appCommon.escapeHtml) {
@@ -55,12 +57,44 @@ function showConfirm(title, message, type = 'warning') {
     return Promise.resolve(window.confirm(message));
 }
 
-function isSuperAdmin() {
-    return Boolean(user && user.is_super_admin);
+function isSystemAdmin() {
+    if (appCommon.isSystemAdmin) {
+        return appCommon.isSystemAdmin(user);
+    }
+
+    return Boolean(user && user.is_system_admin);
 }
 
-function canManageCreateFolder() {
-    return isSuperAdmin();
+function isGeneralManager() {
+    if (appCommon.isGeneralManager) {
+        return appCommon.isGeneralManager(user);
+    }
+
+    return Boolean(user && user.is_super_admin && !user.is_system_admin);
+}
+
+function isNormalAdmin() {
+    if (appCommon.isNormalAdmin) {
+        return appCommon.isNormalAdmin(user);
+    }
+
+    return Boolean(user && user.is_admin && !user.is_super_admin && !user.is_system_admin);
+}
+
+function isSuperAdmin() {
+    return isGeneralManager();
+}
+
+function canManagePermissions() {
+    if (appCommon.canManagePermissions) {
+        return appCommon.canManagePermissions(user);
+    }
+
+    return isGeneralManager() || isNormalAdmin();
+}
+
+function canAssignCreateFolderPermission() {
+    return false;
 }
 
 function updateScopeHint() {
@@ -69,24 +103,24 @@ function updateScopeHint() {
         return;
     }
 
-    hint.textContent = isSuperAdmin()
-        ? '系统管理员可查看全部非管理员员工和全部文件夹，并可分配“可创建子文件夹”权限。'
-        : '普通管理员仅可管理本部门员工和本部门文件夹权限，且不能分配“可创建子文件夹”权限。';
+    hint.textContent = isGeneralManager()
+        ? '总经理可查看全部部门员工和全部文件夹，并分配查看/上传权限；手动创建子文件夹能力仅总经理本人使用。'
+        : '普通管理员仅可管理本部门员工和本部门文件夹权限，只能分配查看/上传权限。';
 }
 
 function updateCreateFolderOptionVisibility() {
-    const display = canManageCreateFolder() ? 'flex' : 'none';
+    const display = canAssignCreateFolderPermission() ? 'flex' : 'none';
     document.getElementById('permCanCreateFolderGroup').style.display = display;
     document.getElementById('editPermCanCreateFolderGroup').style.display = display;
 
-    if (!canManageCreateFolder()) {
+    if (!canAssignCreateFolderPermission()) {
         document.getElementById('permCanCreateFolder').checked = false;
         document.getElementById('editPermCanCreateFolder').checked = false;
     }
 }
 
 function updateAddPermissionButton() {
-    document.getElementById('addPermissionBtn').disabled = !(selectedUser && selectedFolder);
+    document.getElementById('addPermissionBtn').disabled = !(selectedUser && selectedFolder && isSameDepartmentSelection());
 }
 
 function renderSelectionPlaceholder(message = '请选择用户和文件夹') {
@@ -102,6 +136,71 @@ function findFolderById(folderId) {
     return folders.find((folder) => Number(folder.id) === Number(folderId)) || null;
 }
 
+function getFolderDepartmentId(folderOrId) {
+    const folder = typeof folderOrId === 'object' ? folderOrId : findFolderById(folderOrId);
+    if (!folder) {
+        return null;
+    }
+
+    if (folder.department_id !== null && folder.department_id !== undefined) {
+        return Number(folder.department_id);
+    }
+
+    if (folder.parent_id === null || folder.parent_id === undefined) {
+        return null;
+    }
+
+    return getFolderDepartmentId(folder.parent_id);
+}
+
+function getSelectedUserDepartmentId() {
+    if (!selectedUser || selectedUser.department_id === null || selectedUser.department_id === undefined) {
+        return null;
+    }
+
+    return Number(selectedUser.department_id);
+}
+
+function getSelectedFolderDepartmentId() {
+    if (!selectedFolder) {
+        return null;
+    }
+
+    return getFolderDepartmentId(selectedFolder);
+}
+
+function isSameDepartmentSelection() {
+    const userDepartmentId = getSelectedUserDepartmentId();
+    const folderDepartmentId = getSelectedFolderDepartmentId();
+
+    if (!selectedUser || !selectedFolder || !userDepartmentId || !folderDepartmentId) {
+        return false;
+    }
+
+    return userDepartmentId === folderDepartmentId;
+}
+
+function getDirectPermissionForSelectedUser() {
+    return currentPermissions.find((permission) => Number(permission.user_id) === Number(selectedUser.id)) || null;
+}
+
+function getEffectivePermissionForSelectedUser() {
+    return currentEffectivePermissions.find((permission) => Number(permission.user_id) === Number(selectedUser.id)) || null;
+}
+
+function renderPermissionSummary() {
+    const userDepartmentName = selectedUser && selectedUser.department_name
+        ? selectedUser.department_name
+        : '未分配部门';
+
+    return `
+        <div class="selection-summary">
+            <div><strong>当前用户：</strong>${escapeHtml(selectedUser.display_name)}（${escapeHtml(userDepartmentName)}）</div>
+            <div><strong>当前文件夹：</strong>${escapeHtml(selectedFolder.path || selectedFolder.name || '')}</div>
+        </div>
+    `;
+}
+
 window.addEventListener('DOMContentLoaded', async () => {
     token = appCommon.getToken ? appCommon.getToken() : localStorage.getItem('token');
     user = appCommon.getCurrentUser
@@ -115,7 +214,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (appCommon.ensurePageAccess) {
-        const accessUser = await appCommon.ensurePageAccess({ adminOnly: true });
+        const accessUser = await appCommon.ensurePageAccess({ permissionManagerOnly: true });
         if (!accessUser) {
             return;
         }
@@ -127,6 +226,14 @@ window.addEventListener('DOMContentLoaded', async () => {
             const refreshedUser = await appCommon.refreshCurrentUser();
             if (refreshedUser) {
                 user = refreshedUser;
+                if (!canManagePermissions() || isSystemAdmin()) {
+                    if (appCommon.redirectToHome) {
+                        appCommon.redirectToHome(user);
+                    } else {
+                        window.location.href = 'main.html';
+                    }
+                    return;
+                }
             }
         } catch (error) {
             if (error.response && (error.response.status === 401 || error.response.status === 403)) {
@@ -174,12 +281,15 @@ async function refreshPageData() {
         await loadPermissions();
     } else if (selectedUser && !selectedFolder) {
         currentPermissions = [];
+        currentEffectivePermissions = [];
         renderSelectionPlaceholder('请选择文件夹后查看权限详情');
     } else if (!selectedUser && selectedFolder) {
         currentPermissions = [];
+        currentEffectivePermissions = [];
         renderSelectionPlaceholder('请选择用户后查看权限详情');
     } else {
         currentPermissions = [];
+        currentEffectivePermissions = [];
         renderSelectionPlaceholder('请选择用户和文件夹');
     }
 
@@ -215,32 +325,99 @@ function renderUserList(userItems) {
     }
 
     userList.innerHTML = '';
+    const userGroups = buildUserGroups(userItems);
+    ensureSelectedUserGroupExpanded();
 
-    userItems.forEach((item) => {
-        const userItem = document.createElement('div');
-        userItem.className = 'user-item';
-        if (selectedUser && Number(selectedUser.id) === Number(item.id)) {
-            userItem.classList.add('active');
+    userGroups.forEach((group) => {
+        const groupSection = document.createElement('section');
+        groupSection.className = 'user-group';
+        if (expandedDepartmentGroups.has(group.key)) {
+            groupSection.classList.add('expanded');
         }
 
-        const departmentLine = isSuperAdmin()
-            ? `<div class="user-secondary">${escapeHtml(item.department_name || '未分配部门')}</div>`
-            : '';
-
-        userItem.innerHTML = `
-            <span class="user-icon">${ICONS.user}</span>
-            <div class="user-name">
-                <div>${escapeHtml(item.display_name)}</div>
-                <div class="user-secondary">${escapeHtml(item.username)}</div>
-                ${departmentLine}
+        const header = document.createElement('div');
+        header.className = 'user-group-header';
+        header.innerHTML = `
+            <div class="user-group-label">
+                <span class="user-group-toggle">${expandedDepartmentGroups.has(group.key) ? ICONS.chevronDown : ICONS.chevronRight}</span>
+                <span class="user-group-title">${escapeHtml(group.name)}</span>
             </div>
+            <span class="user-group-count">${group.users.length}</span>
         `;
+        header.addEventListener('click', () => toggleUserGroup(group.key));
+        groupSection.appendChild(header);
 
-        userItem.addEventListener('click', () => {
-            selectUser(item, userItem);
+        const itemsContainer = document.createElement('div');
+        itemsContainer.className = 'user-group-items';
+        if (!expandedDepartmentGroups.has(group.key)) {
+            itemsContainer.style.display = 'none';
+        }
+
+        group.users.forEach((item) => {
+            const userItem = document.createElement('div');
+            userItem.className = 'user-item';
+            if (selectedUser && Number(selectedUser.id) === Number(item.id)) {
+                userItem.classList.add('active');
+            }
+
+            userItem.innerHTML = `
+                <span class="user-icon">${ICONS.user}</span>
+                <div class="user-name">
+                    <div>${escapeHtml(item.display_name)}</div>
+                    <div class="user-secondary">${escapeHtml(item.username)}</div>
+                </div>
+            `;
+
+            userItem.addEventListener('click', () => {
+                selectUser(item, userItem);
+            });
+            itemsContainer.appendChild(userItem);
         });
-        userList.appendChild(userItem);
+
+        groupSection.appendChild(itemsContainer);
+        userList.appendChild(groupSection);
     });
+}
+
+function buildUserGroups(userItems) {
+    const departmentMap = new Map();
+
+    userItems.forEach((item) => {
+        const groupKey = getUserGroupKey(item);
+        if (!departmentMap.has(groupKey)) {
+            departmentMap.set(groupKey, {
+                key: groupKey,
+                name: item.department_name || '未分配部门',
+                users: []
+            });
+        }
+
+        departmentMap.get(groupKey).users.push(item);
+    });
+
+    return Array.from(departmentMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+}
+
+function getUserGroupKey(userItem) {
+    return userItem.department_id ? `department-${Number(userItem.department_id)}` : `ungrouped-${userItem.id}`;
+}
+
+function ensureSelectedUserGroupExpanded() {
+    if (!selectedUser) {
+        return;
+    }
+
+    expandedDepartmentGroups.add(getUserGroupKey(selectedUser));
+}
+
+function toggleUserGroup(groupKey) {
+    if (expandedDepartmentGroups.has(groupKey)) {
+        expandedDepartmentGroups.delete(groupKey);
+    } else {
+        expandedDepartmentGroups.add(groupKey);
+    }
+
+    renderUserList(users);
 }
 
 async function selectUser(targetUser, userItem) {
@@ -412,6 +589,18 @@ async function loadPermissions() {
         return;
     }
 
+    if (!selectedUser) {
+        renderSelectionPlaceholder('请选择用户后查看权限详情');
+        return;
+    }
+
+    if (!isSameDepartmentSelection()) {
+        currentPermissions = [];
+        currentEffectivePermissions = [];
+        renderPermissions();
+        return;
+    }
+
     permissionDetails.innerHTML = '<div class="loading">加载中...</div>';
 
     try {
@@ -420,10 +609,12 @@ async function loadPermissions() {
         });
 
         currentPermissions = response.data.permissions || [];
+        currentEffectivePermissions = response.data.effective_permissions || [];
         renderPermissions();
     } catch (error) {
         console.error('加载权限失败:', error);
         currentPermissions = [];
+        currentEffectivePermissions = [];
         permissionDetails.innerHTML = '<div class="loading">加载失败</div>';
         await showAlert('加载权限失败: ' + (error.response?.data?.error || error.message), 'error');
     }
@@ -437,23 +628,56 @@ function renderPermissions() {
         return;
     }
 
-    const userPermissions = currentPermissions.filter((permission) => Number(permission.user_id) === Number(selectedUser.id));
-    if (!userPermissions.length) {
+    const summaryHtml = renderPermissionSummary();
+
+    if (!isSameDepartmentSelection()) {
         permissionDetails.innerHTML = `
-            <div class="empty-state">
-                <p>该用户还没有此文件夹的权限</p>
-                <p style="margin-top: 10px; font-size: 14px;">点击“添加权限”按钮即可分配权限</p>
+            ${summaryHtml}
+            <div class="empty-state permission-warning">
+                <p>当前所选用户与文件夹不属于同一部门，不能在此节点分配权限。</p>
+                <p style="margin-top: 10px; font-size: 14px;">请重新选择同部门的用户和文件夹。</p>
             </div>
         `;
         return;
     }
 
-    const showCreateFolderColumn = canManageCreateFolder();
+    const directPermission = getDirectPermissionForSelectedUser();
+    const effectivePermission = getEffectivePermissionForSelectedUser();
+    if (!effectivePermission) {
+        permissionDetails.innerHTML = `
+            ${summaryHtml}
+            <div class="empty-state">
+                <p>该用户当前节点没有可生效的文件夹权限</p>
+                <p style="margin-top: 10px; font-size: 14px;">可以点击“添加权限”为当前文件夹单独分配权限。</p>
+            </div>
+        `;
+        return;
+    }
+
+    const showCreateFolderColumn = canAssignCreateFolderPermission();
+    const activePermission = directPermission || effectivePermission;
+    const isInheritedOnly = !directPermission && Boolean(effectivePermission.is_inherited);
+    const statusLabel = isInheritedOnly ? '继承生效' : '直接分配';
+    const statusClass = isInheritedOnly ? 'status-inherited' : 'status-direct';
+    const directPermissionId = directPermission ? directPermission.id : effectivePermission.permission_id;
+    const sourceText = isInheritedOnly
+        ? escapeHtml(effectivePermission.source_folder_path || '上级文件夹')
+        : '当前节点';
+    const operationHtml = isInheritedOnly
+        ? '<div class="permission-actions"><span class="action-placeholder">继承权限不可直接编辑或删除</span></div>'
+        : `<div class="permission-actions">
+                <button class="btn-link" onclick="showEditPermissionModal(${directPermissionId}, ${activePermission.can_write ? 1 : 0}, ${activePermission.can_create_folder ? 1 : 0})">编辑</button>
+                <button class="btn-link btn-danger" onclick="deletePermission(${directPermissionId})">删除</button>
+            </div>`;
+
     let html = `
+        ${summaryHtml}
         <table class="permission-table">
             <thead>
                 <tr>
                     <th>用户</th>
+                    <th>状态</th>
+                    <th>来源</th>
                     <th>可查看</th>
                     <th>可上传</th>
                     ${showCreateFolderColumn ? '<th>可创建子文件夹</th>' : ''}
@@ -463,22 +687,20 @@ function renderPermissions() {
             <tbody>
     `;
 
-    userPermissions.forEach((permission) => {
-        html += `
-            <tr>
-                <td>${escapeHtml(permission.display_name)}</td>
-                <td><span class="permission-icon granted">${ICONS.check}</span></td>
-                <td><span class="permission-icon ${permission.can_write ? 'granted' : 'denied'}">${permission.can_write ? ICONS.check : ICONS.xMark}</span></td>
-                ${showCreateFolderColumn ? `<td><span class="permission-icon ${permission.can_create_folder ? 'granted' : 'denied'}">${permission.can_create_folder ? ICONS.check : ICONS.xMark}</span></td>` : ''}
-                <td>
-                    <div class="permission-actions">
-                        <button class="btn-link" onclick="showEditPermissionModal(${permission.id}, ${permission.can_write ? 1 : 0}, ${permission.can_create_folder ? 1 : 0})">编辑</button>
-                        <button class="btn-link btn-danger" onclick="deletePermission(${permission.id})">删除</button>
-                    </div>
-                </td>
-            </tr>
-        `;
-    });
+    html += `
+        <tr>
+            <td>${escapeHtml(selectedUser.display_name)}</td>
+            <td><span class="permission-status-badge ${statusClass}">${statusLabel}</span></td>
+            <td>
+                <div class="permission-origin">${sourceText}</div>
+                ${isInheritedOnly ? '<div class="permission-note">如需在当前节点单独配置，可点击“添加权限”。</div>' : ''}
+            </td>
+            <td><span class="permission-icon granted">${ICONS.check}</span></td>
+            <td><span class="permission-icon ${activePermission.can_write ? 'granted' : 'denied'}">${activePermission.can_write ? ICONS.check : ICONS.xMark}</span></td>
+            ${showCreateFolderColumn ? `<td><span class="permission-icon ${activePermission.can_create_folder ? 'granted' : 'denied'}">${activePermission.can_create_folder ? ICONS.check : ICONS.xMark}</span></td>` : ''}
+            <td>${operationHtml}</td>
+        </tr>
+    `;
 
     html += `
             </tbody>
@@ -491,6 +713,11 @@ function renderPermissions() {
 function showAddPermissionModal() {
     if (!selectedUser || !selectedFolder) {
         showAlert('请先选择用户和文件夹', 'info');
+        return;
+    }
+
+    if (!isSameDepartmentSelection()) {
+        showAlert('当前所选用户与文件夹不属于同一部门，不能分配权限', 'info');
         return;
     }
 
@@ -515,12 +742,9 @@ async function addPermission() {
     const payload = {
         user_id: selectedUser.id,
         folder_id: selectedFolder.id,
-        can_write: document.getElementById('permCanWrite').checked
+        can_write: document.getElementById('permCanWrite').checked,
+        can_create_folder: false
     };
-
-    if (canManageCreateFolder()) {
-        payload.can_create_folder = document.getElementById('permCanCreateFolder').checked;
-    }
 
     try {
         await axios.post(`${serverUrl}/api/admin/permissions`, payload, {
@@ -539,7 +763,7 @@ async function addPermission() {
 function showEditPermissionModal(permissionId, canWrite, canCreateFolder) {
     editingPermissionId = permissionId;
     document.getElementById('editPermCanWrite').checked = Boolean(canWrite);
-    document.getElementById('editPermCanCreateFolder').checked = Boolean(canCreateFolder) && canManageCreateFolder();
+    document.getElementById('editPermCanCreateFolder').checked = Boolean(canCreateFolder) && canAssignCreateFolderPermission();
     document.getElementById('editPermissionModal').style.display = 'flex';
 }
 
@@ -550,12 +774,9 @@ function hideEditPermissionModal() {
 
 async function updatePermission() {
     const payload = {
-        can_write: document.getElementById('editPermCanWrite').checked
+        can_write: document.getElementById('editPermCanWrite').checked,
+        can_create_folder: false
     };
-
-    if (canManageCreateFolder()) {
-        payload.can_create_folder = document.getElementById('editPermCanCreateFolder').checked;
-    }
 
     try {
         await axios.put(`${serverUrl}/api/admin/permissions/${editingPermissionId}`, payload, {

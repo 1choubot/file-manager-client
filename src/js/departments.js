@@ -25,7 +25,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (appCommon.ensurePageAccess) {
-        const accessUser = await appCommon.ensurePageAccess({ superAdminOnly: true });
+        const accessUser = await appCommon.ensurePageAccess({ systemAdminOnly: true });
         if (!accessUser) {
             return;
         }
@@ -37,6 +37,10 @@ window.addEventListener('DOMContentLoaded', async () => {
             const refreshedUser = await appCommon.refreshCurrentUser();
             if (refreshedUser) {
                 user = refreshedUser;
+                if (!appCommon.isSystemAdmin || !appCommon.isSystemAdmin(user)) {
+                    appCommon.redirectToHome(user);
+                    return;
+                }
             }
         } catch (error) {
             if (error.response && (error.response.status === 401 || error.response.status === 403)) {
@@ -55,7 +59,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
 function bindEvents() {
     document.getElementById('backBtn').addEventListener('click', () => {
-        window.location.href = 'main.html';
+        window.location.href = appCommon.getHomePage ? appCommon.getHomePage(user) : 'admin-home.html';
     });
 
     document.getElementById('refreshBtn').addEventListener('click', loadDepartments);

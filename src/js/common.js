@@ -43,16 +43,40 @@ function getServerUrl() {
   return (localStorage.getItem('serverUrl') || '').trim();
 }
 
+function isSystemAdmin(user = getCurrentUser()) {
+  return Boolean(user && user.is_system_admin);
+}
+
+function isGeneralManager(user = getCurrentUser()) {
+  return Boolean(user && user.is_super_admin) && !isSystemAdmin(user);
+}
+
 function isSuperAdmin(user = getCurrentUser()) {
-  return Boolean(user && user.is_super_admin);
+  return isGeneralManager(user);
+}
+
+function isNormalAdmin(user = getCurrentUser()) {
+  return Boolean(user && user.is_admin) && !isGeneralManager(user) && !isSystemAdmin(user);
 }
 
 function isAdmin(user = getCurrentUser()) {
-  return Boolean(user && (user.is_admin || user.is_super_admin));
+  return isSystemAdmin(user) || isGeneralManager(user) || isNormalAdmin(user);
 }
 
 function isEmployee(user = getCurrentUser()) {
   return Boolean(user) && !isAdmin(user);
+}
+
+function canManagePermissions(user = getCurrentUser()) {
+  return isGeneralManager(user) || isNormalAdmin(user);
+}
+
+function canAccessFileDomain(user = getCurrentUser()) {
+  return Boolean(user) && !isSystemAdmin(user);
+}
+
+function canAccessAdminDomain(user = getCurrentUser()) {
+  return isSystemAdmin(user);
 }
 
 function getRoleDisplayName(user = getCurrentUser()) {
@@ -60,12 +84,16 @@ function getRoleDisplayName(user = getCurrentUser()) {
     return '';
   }
 
-  if (isSuperAdmin(user)) {
+  if (isSystemAdmin(user)) {
     return '系统管理员';
   }
 
-  if (isAdmin(user)) {
-    return '管理员';
+  if (isGeneralManager(user)) {
+    return '总经理';
+  }
+
+  if (isNormalAdmin(user)) {
+    return '普通管理员';
   }
 
   return '员工';
@@ -73,12 +101,22 @@ function getRoleDisplayName(user = getCurrentUser()) {
 
 function canAccessRole(targetRole, user = getCurrentUser()) {
   switch (targetRole) {
+    case 'system_admin':
+      return isSystemAdmin(user);
+    case 'general_manager':
+      return isGeneralManager(user);
     case 'super_admin':
       return isSuperAdmin(user);
     case 'admin':
       return isAdmin(user);
     case 'normal_admin':
-      return Boolean(user && user.is_admin && !user.is_super_admin);
+      return isNormalAdmin(user);
+    case 'permission_manager':
+      return canManagePermissions(user);
+    case 'file_domain':
+      return canAccessFileDomain(user);
+    case 'admin_domain':
+      return canAccessAdminDomain(user);
     case 'employee':
       return isEmployee(user);
     case 'logged_in':
@@ -119,6 +157,14 @@ function clearSession() {
   localStorage.removeItem('user');
 }
 
+function getHomePage(user = getCurrentUser()) {
+  return isSystemAdmin(user) ? 'admin-home.html' : 'main.html';
+}
+
+function redirectToHome(user = getCurrentUser()) {
+  window.location.href = getHomePage(user);
+}
+
 function redirectToLogin() {
   clearSession();
   window.location.href = 'login.html';
@@ -133,15 +179,39 @@ async function ensurePageAccess(options = {}) {
     return null;
   }
 
-  if (options.superAdminOnly && !isSuperAdmin(user)) {
+  if ((options.systemAdminOnly || options.superAdminOnly || options.adminDomainOnly) && !isSystemAdmin(user)) {
     await showAlert('仅系统管理员可以访问该页面', 'error');
-    window.location.href = 'main.html';
+    redirectToHome(user);
+    return null;
+  }
+
+  if (options.generalManagerOnly && !isGeneralManager(user)) {
+    await showAlert('仅总经理可以访问该页面', 'error');
+    redirectToHome(user);
+    return null;
+  }
+
+  if (options.normalAdminOnly && !isNormalAdmin(user)) {
+    await showAlert('仅普通管理员可以访问该页面', 'error');
+    redirectToHome(user);
+    return null;
+  }
+
+  if (options.permissionManagerOnly && !canManagePermissions(user)) {
+    await showAlert('仅总经理和普通管理员可以访问该页面', 'error');
+    redirectToHome(user);
+    return null;
+  }
+
+  if (options.fileDomainOnly && !canAccessFileDomain(user)) {
+    await showAlert('系统管理员不能访问项目文件页面', 'error');
+    redirectToHome(user);
     return null;
   }
 
   if (options.adminOnly && !isAdmin(user)) {
-    await showAlert('仅管理员可以访问该页面', 'error');
-    window.location.href = 'main.html';
+    await showAlert('仅管理角色可以访问该页面', 'error');
+    redirectToHome(user);
     return null;
   }
 
@@ -275,16 +345,24 @@ window.appCommon = {
   applyRoleVisibility,
   apiRequest,
   canAccessRole,
+  canAccessAdminDomain,
+  canAccessFileDomain,
+  canManagePermissions,
   clearSession,
   ensurePageAccess,
   escapeHtml,
   getCurrentUser,
+  getHomePage,
   getRoleDisplayName,
   getServerUrl,
   getToken,
   isAdmin,
   isEmployee,
+  isGeneralManager,
+  isNormalAdmin,
+  isSystemAdmin,
   isSuperAdmin,
+  redirectToHome,
   redirectToLogin,
   refreshCurrentUser,
   setCurrentUser,
