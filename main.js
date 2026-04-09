@@ -3,11 +3,13 @@ const { app, BrowserWindow } = require('electron');
 const path = require('path');
 
 let mainWindow;
+const appIconPath = path.join(__dirname, 'src', 'assets', 'icons', 'app-icon.ico');
 
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
+    icon: appIconPath,
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false
