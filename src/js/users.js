@@ -349,7 +349,7 @@ function renderUserGroup(group) {
                                 <tr>
                                     <th>序号</th>
                                     <th>用户名</th>
-                                    <th>显示名</th>
+                                    <th>姓名</th>
                                     <th>角色</th>
                                     <th>所属部门</th>
                                     <th>创建时间</th>
@@ -536,7 +536,7 @@ async function updateUser() {
     const displayName = document.getElementById('editDisplayName').value.trim();
 
     if (!displayName) {
-        await appCommon.showAlert('显示名不能为空', 'info');
+        await appCommon.showAlert('姓名不能为空', 'info');
         return;
     }
 

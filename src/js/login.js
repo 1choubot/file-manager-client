@@ -58,7 +58,7 @@ loginForm.addEventListener('submit', async (e) => {
 
     // 验证输入
     if (!username || !password) {
-        showError('请输入用户名和密码');
+        showError('请输入用户名或姓名和密码');
         return;
     }
 

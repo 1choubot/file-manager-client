@@ -173,6 +173,42 @@ function renderDepartmentOptions(selectedId = '') {
     select.innerHTML = options.join('');
 }
 
+function getDepartmentNameById(departmentId) {
+    const department = departments.find((item) => String(item.id) === String(departmentId));
+    return department ? department.name : '';
+}
+
+function getSearchProjectOptions() {
+    return folders
+        .filter((folder) => folder.is_project)
+        .map((folder) => {
+            const departmentName = getDepartmentNameById(folder.department_id);
+            const baseLabel = folder.path || folder.name;
+            const label = departmentName ? `${baseLabel}（${departmentName}）` : baseLabel;
+
+            return {
+                id: folder.id,
+                label
+            };
+        })
+        .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN', { numeric: true, sensitivity: 'base' }));
+}
+
+function renderSearchProjectOptions(selectedId = '') {
+    const select = document.getElementById('searchProjectId');
+    if (!select) {
+        return;
+    }
+
+    const options = ['<option value="">全部项目</option>'];
+    getSearchProjectOptions().forEach((project) => {
+        const selected = String(selectedId) === String(project.id) ? ' selected' : '';
+        options.push(`<option value="${project.id}"${selected}>${escapeHtml(project.label)}</option>`);
+    });
+
+    select.innerHTML = options.join('');
+}
+
 // 初始化
 window.addEventListener('DOMContentLoaded', async () => {
     token = appCommon.getToken ? appCommon.getToken() : localStorage.getItem('token');
@@ -305,6 +341,7 @@ async function loadFolders() {
 
         if (response.data.success) {
             folders = response.data.folders;
+            renderSearchProjectOptions();
             renderFolderTree(folders);
         } else {
             folderTree.innerHTML = '<div class="loading">加载失败</div>';
@@ -899,8 +936,10 @@ async function createFolder() {
 
 // 显示搜索对话框
 function showSearchModal() {
+    renderSearchProjectOptions();
     document.getElementById('searchKeyword').value = '';
     document.getElementById('searchUploader').value = '';
+    document.getElementById('searchProjectId').value = '';
     document.getElementById('searchStartDate').value = '';
     document.getElementById('searchEndDate').value = '';
     document.getElementById('searchResults').style.display = 'none';
@@ -916,11 +955,12 @@ function hideSearchModal() {
 async function searchFiles() {
     const keyword = document.getElementById('searchKeyword').value.trim();
     const uploader = document.getElementById('searchUploader').value.trim();
+    const project_id = document.getElementById('searchProjectId').value;
     const start_date = document.getElementById('searchStartDate').value;
     const end_date = document.getElementById('searchEndDate').value;
 
     // 至少需要一个搜索条件
-    if (!keyword && !uploader && !start_date && !end_date) {
+    if (!keyword && !uploader && !project_id && !start_date && !end_date) {
         showAlert('请至少输入一个搜索条件', 'info');
         return;
     }
@@ -929,6 +969,7 @@ async function searchFiles() {
     const params = new URLSearchParams();
     if (keyword) params.append('keyword', keyword);
     if (uploader) params.append('uploader', uploader);
+    if (project_id) params.append('project_id', project_id);
     if (start_date) params.append('start_date', start_date);
     if (end_date) params.append('end_date', end_date);
 
@@ -966,9 +1007,13 @@ function displaySearchResults(files) {
     files.forEach(file => {
         const safeNameHtml = escapeHtml(file.name);
         const safeNameAttr = safeNameHtml.replace(/'/g, '&#39;');
+        const projectLabel = file.department_name
+            ? `${file.project_name}（${file.department_name}）`
+            : (file.project_name || '未知项目');
         html += `
             <div class="search-result-item">
                 <div class="search-result-name">📄 ${safeNameHtml}</div>
+                <div class="search-result-info">所属项目：${escapeHtml(projectLabel)}</div>
                 <div class="search-result-info">大小：${formatFileSize(file.size)}</div>
                 <div class="search-result-info">上传者：${escapeHtml(file.uploader_name)}</div>
                 <div class="search-result-info">上传时间：${escapeHtml(file.uploaded_at)}</div>

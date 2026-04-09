@@ -19,6 +19,7 @@
   "build": {
     "appId": "com.company.filemanager",
     "productName": "企业文件管理系统",
+    "electronDist": "node_modules/electron/dist",
     "directories": {
       "output": "dist"
     },
